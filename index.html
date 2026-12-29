@@ -12,7 +12,7 @@
   <link id="apple-icon" rel="apple-touch-icon" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body { background-color: #0b0d10; color: #f3f4f6; padding-bottom: 84px; -webkit-tap-highlight-color: transparent; }
+    body { background-color: #0b0d10; color: #f3f4f6; padding-bottom: 88px; -webkit-tap-highlight-color: transparent; }
     .glass { background: rgba(20, 24, 31, 0.92); backdrop-filter: blur(10px); }
   </style>
 </head>
@@ -43,9 +43,9 @@
         <div>
           <label class="block text-[11px] text-gray-400 mb-1">Turno</label>
           <select id="turno-franja" class="w-full bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white">
-            <option value="06:00 a 14:00 (Mañana)">Mañana (06:00–14:00)</option>
-            <option value="14:00 a 22:00 (Tarde)" selected>Tarde (14:00–22:00)</option>
-            <option value="22:00 a 06:00 (Noche)">Noche (22:00–06:00)</option>
+            <option value="Turno Mañana">Turno Mañana (06:00–14:00)</option>
+            <option value="Turno Tarde" selected>Turno Tarde (14:00–22:00)</option>
+            <option value="Turno Noche">Turno Noche (22:00–06:00)</option>
           </select>
         </div>
         <div class="col-span-2 sm:col-span-1">
@@ -53,6 +53,8 @@
           <input id="turno-ops" type="text" value="EB / MB / AH" class="w-full bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white uppercase" />
         </div>
       </div>
+
+      <div id="turno-lock-banner" class="hidden rounded-xl px-3 py-2 text-xs font-medium bg-rose-500/15 border border-rose-400/35 text-rose-200"></div>
 
       <div class="grid grid-cols-3 gap-2 pt-1">
         <div class="bg-[#0b0d10] rounded-xl p-2.5 border border-emerald-500/20 text-center">
@@ -73,23 +75,32 @@
     <section id="view-turno" class="space-y-3">
       <form id="form-tarea" class="bg-[#14181f] border border-amber-500/25 rounded-2xl p-3.5 space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-300">Agregar tarea</h2>
-          <div class="flex gap-1.5 overflow-x-auto">
-            <button type="button" data-chip="CIP " class="chip px-2 py-0.5 rounded-full bg-white/10 text-[11px]">+ CIP</button>
-            <button type="button" data-chip="COSECHA " class="chip px-2 py-0.5 rounded-full bg-white/10 text-[11px]">+ Cosecha</button>
-            <button type="button" data-chip="PURGA RUB " class="chip px-2 py-0.5 rounded-full bg-white/10 text-[11px]">+ Purga</button>
-            <button type="button" data-chip="TRASVASE " class="chip px-2 py-0.5 rounded-full bg-white/10 text-[11px]">+ Trasvase</button>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-300">Agregar tarea ordenada</h2>
+          <span id="reloj-py" class="text-[11px] font-mono text-gray-400"></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">Tipo / Orden operativo</label>
+            <select id="tarea-categoria" class="w-full bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white"></select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Tanque / Equipo</label>
+              <input id="tarea-tanque" type="text" placeholder="Ej: TCC 211" class="w-full bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white uppercase" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Estado</label>
+              <select id="tarea-estado" class="w-full bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white">
+                <option value="hecha">Hecha</option>
+                <option value="proceso">En proceso</option>
+                <option value="pendiente">Pendiente</option>
+              </select>
+            </div>
           </div>
         </div>
-        <input id="tarea-texto" type="text" required placeholder="Ej: CIP LIN COS EUF3; INICIO COSECHA TCC 211..." class="w-full bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white" />
-        <div class="grid grid-cols-2 gap-2">
-          <input id="tarea-tanque" type="text" placeholder="Tanque (ej: TCC 211)" class="bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white uppercase" />
-          <select id="tarea-estado" class="bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white">
-            <option value="hecha">Hecha</option>
-            <option value="proceso">En proceso</option>
-            <option value="pendiente">Pendiente</option>
-          </select>
-        </div>
+
+        <input id="tarea-texto" type="text" required placeholder="Detalle (ej: TCC 211 al TL 35, 180 kg, etc.)" class="w-full bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white" />
         <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 text-gray-950 font-bold text-sm">Guardar tarea</button>
       </form>
 
@@ -99,12 +110,13 @@
         <button data-filter="proceso" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-[#14181f] text-gray-300 border border-white/10">En proceso</button>
         <button data-filter="pendiente" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-[#14181f] text-gray-300 border border-white/10">Pendientes</button>
       </div>
-      <div id="lista-tareas" class="space-y-2"></div>
+
+      <div id="lista-tareas" class="space-y-3"></div>
     </section>
 
     <section id="view-historial" class="hidden space-y-3">
       <div class="bg-[#14181f] border border-white/10 rounded-2xl p-3.5 space-y-2.5">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-amber-300">Historial (2026–2028+)</h2>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-amber-300">Carpetas de historial (2026–2028+)</h2>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <select id="hist-anio" class="bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white">
             <option value="">Todos los años</option>
@@ -113,17 +125,17 @@
             <option value="2028">2028</option>
             <option value="2029">2029</option>
           </select>
-          <input id="hist-buscar" type="text" placeholder="Tanque, CIP, operador..." class="col-span-2 bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white" />
+          <input id="hist-buscar" type="text" placeholder="Fecha, turno, CIP, tanque, operador..." class="col-span-2 bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white" />
         </div>
       </div>
-      <div id="lista-historial" class="space-y-2"></div>
+      <div id="lista-historial" class="space-y-2.5"></div>
     </section>
   </main>
 
   <nav class="fixed bottom-0 inset-x-0 z-30 glass border-t border-white/10">
     <div class="max-w-3xl mx-auto grid grid-cols-2">
       <button id="nav-turno" type="button" class="py-3 text-xs font-bold text-amber-400 border-t-2 border-amber-400">Turno actual</button>
-      <button id="nav-historial" type="button" class="py-3 text-xs font-semibold text-gray-400 border-t-2 border-transparent">Historial (2026–2028+)</button>
+      <button id="nav-historial" type="button" class="py-3 text-xs font-semibold text-gray-400 border-t-2 border-transparent">Historial (Carpetas)</button>
     </div>
   </nav>
 
@@ -133,6 +145,33 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const CATEGORIAS = [
+      "Cip largo TCC",
+      "Cip largo TL",
+      "Cip linea de Dosificación 1 o 2",
+      "Cip linea de Cultivo",
+      "Cip Linea de Propagador",
+      "Cip linea de Cosecha Enf1 , Enf2, Enf3 o Enf4",
+      "Purga Fin de Frío",
+      "Purga Trub",
+      "Salto de Etapa Ferm Ppal",
+      "Salto de Etapa a guarda Fría",
+      "Corte de Inyección de CO2",
+      "Inyección de CO2",
+      "Recuperación de CO2 a Sala de Máquinas",
+      "Inicio de Cosecha de Levadura",
+      "Fin de Cosecha de Levadura",
+      "Vacío TCC... , queda despresurizando",
+      "Vacío TCC... , queda enjuagado",
+      "Vacío TCC... , queda enjuagado y aireando",
+      "Descarte ... kg de Levadura/Purga del TL ... al...",
+      "Enjuague y aireacion del TL",
+      "Otras tareas"
+    ];
+
+    const catSelect = document.getElementById("tarea-categoria");
+    catSelect.innerHTML = CATEGORIAS.map((c, i) => `<option value="${i}">${i + 1}. ${c}</option>`).join("");
 
     const svgIcon = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#14181f"/><circle cx="64" cy="64" r="44" fill="#d97706" opacity="0.22"/><text x="64" y="84" font-size="60" text-anchor="middle">🍺</text></svg>`);
     const iconUrl = `data:image/svg+xml,${svgIcon}`;
@@ -162,32 +201,113 @@
     const toastEl = document.getElementById("toast");
     const listaTareasEl = document.getElementById("lista-tareas");
     const listaHistorialEl = document.getElementById("lista-historial");
-    let todasLasTareas = [], filtroEstado = "todas";
+    const lockBannerEl = document.getElementById("turno-lock-banner");
+    const relojEl = document.getElementById("reloj-py");
+    const formTareaEl = document.getElementById("form-tarea");
+
+    let todasLasTareas = [];
+    let filtroEstado = "todas";
+    let editandoId = null;
+    const carpetasAbiertas = new Set();
 
     const showToast = (msg) => {
-      toastEl.textContent = msg; toastEl.classList.remove("hidden");
-      setTimeout(() => toastEl.classList.add("hidden"), 2200);
+      toastEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      setTimeout(() => toastEl.classList.add("hidden"), 2300);
     };
 
-    const seedEjemploSiVacio = async () => {
-      const snap = await getDocs(tareasCol);
-      if (!snap.empty) return;
-      const semilla = [
-        { texto: "CIP LIN COS EUF3; LINDOS 2; TL 41/LARGO; TCC 102/LARGO; LIN CULTIVO", tanque: "EUF3/TCC102", estado: "hecha" },
-        { texto: "PURGA RUB TCC 301, TCC 205 MICHELOB", tanque: "TCC 301/205", estado: "hecha" },
-        { texto: "INICIO DE COSECHA DEL TCC 211 AL TL 35 X EUF3", tanque: "TCC 211", estado: "hecha" },
-        { texto: "ENJUAGUE Y AIREACIÓN DEL TL 41", tanque: "TL 41", estado: "hecha" },
-        { texto: "INICIO DE COSECHA DEL TCC 213 AL TL 37 X EUF2", tanque: "TCC 213", estado: "hecha" },
-        { texto: "SALTO DE ETAPA DE ENFRIAMIENTO DEL TCC 306, CORTE DE INYECCIÓN DE CO2", tanque: "TCC 306", estado: "hecha" },
-        { texto: "INYECCIÓN DE CO2 EN ETAPA DE ENFRIAMIENTO DEL TCC 208", tanque: "TCC 208", estado: "hecha" },
-        { texto: "APERTURA DE ENFRIAMIENTO DEL TCC 105", tanque: "TCC 105", estado: "hecha" },
-        { texto: "TRASVASE CONTENIDO DEL TP 38 EN LA OPE 418 BUD 66 PROP; QUEDA AIREANDO EL TP 38", tanque: "TP 38", estado: "proceso" },
-        { texto: "INICIO DE COSECHA DEL TCC 307 AL TL 2 X EUF4 (DESDE LAS 19:30 HS)", tanque: "TCC 307", estado: "proceso" },
-        { texto: "VACIÓ EL TCC 109, QUEDA DESPRESURIZANDO", tanque: "TCC 109", estado: "proceso" }
-      ];
-      for (const item of semilla) {
-        await addDoc(tareasCol, { ...item, fecha: "2026-12-28", turno: "14:00 a 22:00 (Tarde)", operadores: "EB / MB / AH", creadoEn: serverTimestamp() });
+    const normalizarTurno = (t) => {
+      if (!t) return "Turno Tarde";
+      if (t.includes("Mañana")) return "Turno Mañana";
+      if (t.includes("Noche")) return "Turno Noche";
+      return "Turno Tarde";
+    };
+
+    const formatFechaAR = (iso) => {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || "";
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    };
+
+    const addDaysISO = (iso, delta) => {
+      const [y, m, d] = iso.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + delta));
+      return dt.toISOString().slice(0, 10);
+    };
+
+    const getNowPYParts = () => {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Asuncion",
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", hour12: false
+      }).formatToParts(new Date());
+      const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+      return {
+        fecha: `${map.year}-${map.month}-${map.day}`,
+        minutos: Number(map.hour) * 60 + Number(map.minute),
+        horaStr: `${map.hour}:${map.minute}`
+      };
+    };
+
+    const turnoEditable = (fechaISO, turno) => {
+      const now = getNowPYParts();
+      relojEl.textContent = `PY ${now.horaStr}`;
+      const norm = normalizarTurno(turno);
+
+      let cierreFecha = fechaISO;
+      let cierreMin = 22 * 60;
+      let inicioFecha = fechaISO;
+      let inicioMin = 14 * 60;
+
+      if (norm === "Turno Mañana") {
+        inicioMin = 6 * 60;
+        cierreMin = 14 * 60;
+      } else if (norm === "Turno Tarde") {
+        inicioMin = 14 * 60;
+        cierreMin = 22 * 60;
+      } else {
+        inicioMin = 22 * 60;
+        cierreFecha = addDaysISO(fechaISO, 1);
+        cierreMin = 6 * 60;
       }
+
+      const nowStamp = `${now.fecha}T${String(now.minutos).padStart(4, "0")}`;
+      const startStamp = `${inicioFecha}T${String(inicioMin).padStart(4, "0")}`;
+      const endStamp = `${cierreFecha}T${String(cierreMin).padStart(4, "0")}`;
+
+      if (nowStamp >= endStamp) {
+        return { editable: false, motivo: `Turno cerrado (${formatFechaAR(fechaISO)} · ${norm}). Finalizó a las ${norm === "Turno Noche" ? "06:00" : norm === "Turno Mañana" ? "14:00" : "22:00"} y ya no permite edición.` };
+      }
+      if (nowStamp < startStamp) {
+        return { editable: false, motivo: `Aún no inicia el horario de ${formatFechaAR(fechaISO)} · ${norm}.` };
+      }
+      return { editable: true, motivo: "" };
+    };
+
+    const detectarOrdenCategoria = (tarea) => {
+      if (typeof tarea.catIndex === "number" && CATEGORIAS[tarea.catIndex]) return tarea.catIndex;
+      const txt = `${tarea.categoria || ""} ${tarea.texto || ""}`.toLowerCase();
+      if (txt.includes("cip largo tcc")) return 0;
+      if (txt.includes("cip largo tl")) return 1;
+      if (txt.includes("dosificación") || txt.includes("dosificacion")) return 2;
+      if (txt.includes("cultivo")) return 3;
+      if (txt.includes("propagador")) return 4;
+      if (txt.includes("cosecha enf") || txt.includes("enf1") || txt.includes("enf2") || txt.includes("enf3") || txt.includes("enf4")) return 5;
+      if (txt.includes("purga fin de frío") || txt.includes("purga fin de frio")) return 6;
+      if (txt.includes("purga trub") || txt.includes("purga rub")) return 7;
+      if (txt.includes("salto de etapa ferm")) return 8;
+      if (txt.includes("guarda fría") || txt.includes("guarda fria")) return 9;
+      if (txt.includes("corte de inyección") || txt.includes("corte de inyeccion")) return 10;
+      if (txt.includes("inyección de co2") || txt.includes("inyeccion de co2")) return 11;
+      if (txt.includes("recuperación de co2") || txt.includes("recuperacion de co2")) return 12;
+      if (txt.includes("inicio de cosecha")) return 13;
+      if (txt.includes("fin de cosecha")) return 14;
+      if (txt.includes("despresurizando")) return 15;
+      if (txt.includes("enjuagado y aireando")) return 17;
+      if (txt.includes("enjuagado")) return 16;
+      if (txt.includes("descarte") || txt.includes("purga del tl")) return 18;
+      if (txt.includes("enjuague y aireacion del tl") || txt.includes("enjuague y aireación del tl")) return 19;
+      return 20;
     };
 
     const badgeEstado = (e) => e === "hecha"
@@ -196,68 +316,201 @@
       ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300">En proceso</span>`
       : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/20 text-rose-300">Pendiente</span>`;
 
+    const seedEjemploSiVacio = async () => {
+      const snap = await getDocs(tareasCol);
+      if (!snap.empty) return;
+      const semilla = [
+        { catIndex: 3, texto: "CIP LIN COS EUF3; LINDOS 2; TL 41/LARGO; TCC 102/LARGO; LIN CULTIVO", tanque: "EUF3/TCC102", estado: "hecha" },
+        { catIndex: 7, texto: "PURGA RUB TCC 301, TCC 205 MICHELOB", tanque: "TCC 301/205", estado: "hecha" },
+        { catIndex: 13, texto: "INICIO DE COSECHA DEL TCC 211 AL TL 35 X EUF3", tanque: "TCC 211", estado: "hecha" },
+        { catIndex: 19, texto: "ENJUAGUE Y AIREACIÓN DEL TL 41", tanque: "TL 41", estado: "hecha" },
+        { catIndex: 13, texto: "INICIO DE COSECHA DEL TCC 213 AL TL 37 X EUF2", tanque: "TCC 213", estado: "hecha" },
+        { catIndex: 10, texto: "SALTO DE ETAPA DE ENFRIAMIENTO DEL TCC 306, CORTE DE INYECCIÓN DE CO2", tanque: "TCC 306", estado: "hecha" },
+        { catIndex: 11, texto: "INYECCIÓN DE CO2 EN ETAPA DE ENFRIAMIENTO DEL TCC 208", tanque: "TCC 208", estado: "hecha" },
+        { catIndex: 9, texto: "APERTURA DE ENFRIAMIENTO DEL TCC 105", tanque: "TCC 105", estado: "hecha" },
+        { catIndex: 20, texto: "TRASVASE CONTENIDO DEL TP 38 EN LA OPE 418 BUD 66 PROP; QUEDA AIREANDO EL TP 38", tanque: "TP 38", estado: "proceso" },
+        { catIndex: 13, texto: "INICIO DE COSECHA DEL TCC 307 AL TL 2 X EUF4 (DESDE LAS 19:30 HS)", tanque: "TCC 307", estado: "proceso" },
+        { catIndex: 15, texto: "VACIÓ EL TCC 109, QUEDA DESPRESURIZANDO", tanque: "TCC 109", estado: "proceso" }
+      ];
+      for (const item of semilla) {
+        await addDoc(tareasCol, {
+          ...item,
+          categoria: CATEGORIAS[item.catIndex],
+          fecha: "2026-12-28",
+          turno: "Turno Tarde",
+          operadores: "EB / MB / AH",
+          creadoEn: serverTimestamp()
+        });
+      }
+    };
+
     const render = () => {
       const fechaSel = document.getElementById("turno-fecha").value;
-      const turnoSel = document.getElementById("turno-franja").value;
-      const delTurno = todasLasTareas.filter(t => t.fecha === fechaSel && t.turno === turnoSel);
+      const turnoSel = normalizarTurno(document.getElementById("turno-franja").value);
+      const lock = turnoEditable(fechaSel, turnoSel);
+
+      formTareaEl.classList.toggle("hidden", !lock.editable);
+      if (!lock.editable) {
+        editandoId = null;
+        lockBannerEl.textContent = `🔒 ${lock.motivo}`;
+        lockBannerEl.classList.remove("hidden");
+      } else {
+        lockBannerEl.classList.add("hidden");
+      }
+
+      const delTurno = todasLasTareas
+        .filter(t => t.fecha === fechaSel && normalizarTurno(t.turno) === turnoSel)
+        .sort((a, b) => detectarOrdenCategoria(a) - detectarOrdenCategoria(b));
+
       document.getElementById("kpi-hechas").textContent = delTurno.filter(t => t.estado === "hecha").length;
       document.getElementById("kpi-proceso").textContent = delTurno.filter(t => t.estado === "proceso").length;
       document.getElementById("kpi-pendientes").textContent = delTurno.filter(t => t.estado === "pendiente").length;
 
       const filtradas = delTurno.filter(t => filtroEstado === "todas" || t.estado === filtroEstado);
-      listaTareasEl.innerHTML = filtradas.length ? filtradas.map(t => `
-        <div class="bg-[#14181f] border border-white/10 rounded-xl p-3 space-y-2">
-          <div class="flex items-start justify-between gap-2">
-            <div class="space-y-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                ${badgeEstado(t.estado)}
-                ${t.tanque ? `<span class="text-[11px] font-mono text-amber-300">${t.tanque}</span>` : ""}
-                <span class="text-[11px] text-gray-400">${t.operadores || ""}</span>
-              </div>
-              <p class="text-sm text-gray-100 leading-snug">${t.texto}</p>
+
+      if (!filtradas.length) {
+        listaTareasEl.innerHTML = `<div class="text-center text-sm text-gray-500 py-8 bg-[#14181f] rounded-2xl border border-white/10">Sin tareas para este filtro.</div>`;
+      } else {
+        const grupos = new Map();
+        for (const t of filtradas) {
+          const idx = detectarOrdenCategoria(t);
+          if (!grupos.has(idx)) grupos.set(idx, []);
+          grupos.get(idx).push(t);
+        }
+
+        listaTareasEl.innerHTML = [...grupos.entries()].sort((a, b) => a[0] - b[0]).map(([idx, items]) => `
+          <div class="bg-[#14181f] border border-white/10 rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
+              <span class="text-xs font-bold text-amber-300">${idx + 1}. ${CATEGORIAS[idx]}</span>
+              <span class="text-[11px] text-gray-400">${items.length}</span>
             </div>
-            <button data-del="${t.id}" class="text-gray-500 hover:text-rose-400 text-xs px-1.5">✕</button>
-          </div>
-          <div class="flex gap-1.5 pt-1">
-            <button data-id="${t.id}" data-estado="hecha" class="st-btn flex-1 py-1 rounded-lg text-[11px] font-semibold ${t.estado === "hecha" ? "bg-emerald-500 text-gray-950" : "bg-white/5 text-gray-300"}">Hecha</button>
-            <button data-id="${t.id}" data-estado="proceso" class="st-btn flex-1 py-1 rounded-lg text-[11px] font-semibold ${t.estado === "proceso" ? "bg-amber-500 text-gray-950" : "bg-white/5 text-gray-300"}">En proceso</button>
-            <button data-id="${t.id}" data-estado="pendiente" class="st-btn flex-1 py-1 rounded-lg text-[11px] font-semibold ${t.estado === "pendiente" ? "bg-rose-500 text-white" : "bg-white/5 text-gray-300"}">Pendiente</button>
-          </div>
-        </div>`).join("") : `<div class="text-center text-sm text-gray-500 py-8 bg-[#14181f] rounded-2xl border border-white/10">Sin tareas para este filtro.</div>`;
+            <div class="space-y-2">
+              ${items.map(t => {
+                const isEditing = lock.editable && editandoId === t.id;
+                if (isEditing) {
+                  return `
+                    <div class="bg-[#0b0d10] border border-amber-400/50 rounded-xl p-3 space-y-2">
+                      <select id="edit-cat-${t.id}" class="w-full bg-[#14181f] border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                        ${CATEGORIAS.map((c, i) => `<option value="${i}" ${i === idx ? "selected" : ""}>${i + 1}. ${c}</option>`).join("")}
+                      </select>
+                      <div class="grid grid-cols-2 gap-2">
+                        <input id="edit-tanque-${t.id}" value="${(t.tanque || "").replace(/"/g, "&quot;")}" placeholder="Tanque" class="bg-[#14181f] border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white uppercase" />
+                        <select id="edit-estado-${t.id}" class="bg-[#14181f] border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                          <option value="hecha" ${t.estado === "hecha" ? "selected" : ""}>Hecha</option>
+                          <option value="proceso" ${t.estado === "proceso" ? "selected" : ""}>En proceso</option>
+                          <option value="pendiente" ${t.estado === "pendiente" ? "selected" : ""}>Pendiente</option>
+                        </select>
+                      </div>
+                      <input id="edit-texto-${t.id}" value="${(t.texto || "").replace(/"/g, "&quot;")}" class="w-full bg-[#14181f] border border-white/15 rounded-lg px-2.5 py-2 text-sm text-white" />
+                      <div class="flex gap-2">
+                        <button data-save="${t.id}" class="flex-1 py-1.5 rounded-lg bg-emerald-500 text-gray-950 font-bold text-xs">Guardar y actualizar</button>
+                        <button data-cancel="1" class="px-3 py-1.5 rounded-lg bg-white/10 text-gray-300 text-xs">Cancelar</button>
+                      </div>
+                    </div>`;
+                }
+                return `
+                  <div class="bg-[#0b0d10]/80 border border-white/10 rounded-xl p-2.5 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="space-y-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          ${badgeEstado(t.estado)}
+                          ${t.tanque ? `<span class="text-[11px] font-mono text-amber-300">${t.tanque}</span>` : ""}
+                          <span class="text-[11px] text-gray-400">${t.operadores || ""}</span>
+                        </div>
+                        <p class="text-sm text-gray-100 leading-snug">${t.texto}</p>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        ${lock.editable ? `<button data-edit="${t.id}" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[11px] font-semibold">Editar</button>` : ""}
+                        ${lock.editable ? `<button data-del="${t.id}" class="text-gray-500 hover:text-rose-400 text-xs px-1">✕</button>` : ""}
+                      </div>
+                    </div>
+                    ${lock.editable ? `
+                      <div class="flex gap-1.5">
+                        <button data-id="${t.id}" data-estado="hecha" class="st-btn flex-1 py-1 rounded-lg text-[11px] font-semibold ${t.estado === "hecha" ? "bg-emerald-500 text-gray-950" : "bg-white/5 text-gray-300"}">Hecha</button>
+                        <button data-id="${t.id}" data-estado="proceso" class="st-btn flex-1 py-1 rounded-lg text-[11px] font-semibold ${t.estado === "proceso" ? "bg-amber-500 text-gray-950" : "bg-white/5 text-gray-300"}">En proceso</button>
+                        <button data-id="${t.id}" data-estado="pendiente" class="st-btn flex-1 py-1 rounded-lg text-[11px] font-semibold ${t.estado === "pendiente" ? "bg-rose-500 text-white" : "bg-white/5 text-gray-300"}">Pendiente</button>
+                      </div>` : ""}
+                  </div>`;
+              }).join("")}
+            </div>
+          </div>`).join("");
+      }
 
       const anio = document.getElementById("hist-anio").value;
       const qText = document.getElementById("hist-buscar").value.trim().toLowerCase();
-      const hist = todasLasTareas.filter(t => (!anio || (t.fecha || "").startsWith(anio)) && (!qText || `${t.fecha} ${t.turno} ${t.operadores} ${t.tanque} ${t.texto}`.toLowerCase().includes(qText)));
-      listaHistorialEl.innerHTML = hist.length ? hist.map(t => `
-        <div class="bg-[#14181f] border border-white/10 rounded-xl p-3 space-y-1">
-          <div class="flex items-center justify-between text-[11px] text-gray-400">
-            <span class="font-mono text-amber-300">${t.fecha} · ${t.turno || ""}</span>
-            <span>${t.operadores || ""}</span>
-          </div>
-          <div class="flex items-center gap-2">${badgeEstado(t.estado)}<p class="text-sm text-gray-100">${t.texto}</p></div>
-        </div>`).join("") : `<div class="text-center text-sm text-gray-500 py-8">No hay registros.</div>`;
+      const histFiltradas = todasLasTareas.filter(t => {
+        const turnoNorm = normalizarTurno(t.turno);
+        const okAnio = !anio || (t.fecha || "").startsWith(anio);
+        const okText = !qText || `${formatFechaAR(t.fecha)} ${t.fecha} ${turnoNorm} ${t.operadores} ${t.tanque} ${t.categoria || ""} ${t.texto}`.toLowerCase().includes(qText);
+        return okAnio && okText;
+      });
+
+      const carpetas = new Map();
+      for (const t of histFiltradas) {
+        const turnoNorm = normalizarTurno(t.turno);
+        const key = `${t.fecha || "sin-fecha"}__${turnoNorm}`;
+        if (!carpetas.has(key)) carpetas.set(key, { key, fecha: t.fecha, turno: turnoNorm, items: [] });
+        carpetas.get(key).items.push(t);
+      }
+
+      const carpetasOrdenadas = [...carpetas.values()].sort((a, b) => `${b.fecha} ${b.turno}`.localeCompare(`${a.fecha} ${a.turno}`));
+
+      listaHistorialEl.innerHTML = carpetasOrdenadas.length ? carpetasOrdenadas.map(c => {
+        const abierta = carpetasAbiertas.has(c.key);
+        const ordenadas = [...c.items].sort((a, b) => detectarOrdenCategoria(a) - detectarOrdenCategoria(b));
+        return `
+          <div class="bg-[#14181f] border border-white/10 rounded-2xl overflow-hidden">
+            <button data-folder="${c.key}" class="w-full px-3.5 py-3 flex items-center justify-between text-left hover:bg-white/5">
+              <div class="flex items-center gap-2.5">
+                <span class="text-base">${abierta ? "📂" : "📁"}</span>
+                <div>
+                  <div class="text-sm font-bold text-amber-300">${formatFechaAR(c.fecha)} ${c.turno}</div>
+                  <div class="text-[11px] text-gray-400">${c.items[0]?.operadores || "Sin operadores"} · ${c.items.length} tareas</div>
+                </div>
+              </div>
+              <span class="text-xs text-gray-400">${abierta ? "Ocultar" : "Abrir"}</span>
+            </button>
+            ${abierta ? `
+              <div class="px-3.5 pb-3.5 space-y-2 border-t border-white/10 pt-2.5">
+                ${ordenadas.map(t => `
+                  <div class="bg-[#0b0d10] border border-white/10 rounded-xl p-2.5 space-y-1">
+                    <div class="flex items-center justify-between text-[11px] text-amber-300/90 font-semibold">
+                      <span>${detectarOrdenCategoria(t) + 1}. ${CATEGORIAS[detectarOrdenCategoria(t)]}</span>
+                      <span class="text-gray-400">${t.tanque || ""}</span>
+                    </div>
+                    <div class="flex items-center gap-2">${badgeEstado(t.estado)}<p class="text-sm text-gray-100">${t.texto}</p></div>
+                  </div>`).join("")}
+              </div>` : ""}
+          </div>`;
+      }).join("") : `<div class="text-center text-sm text-gray-500 py-8">No hay carpetas de historial para este filtro.</div>`;
     };
 
-    document.getElementById("form-tarea").addEventListener("submit", async (e) => {
+    formTareaEl.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const fecha = document.getElementById("turno-fecha").value;
+      const turno = normalizarTurno(document.getElementById("turno-franja").value);
+      if (!turnoEditable(fecha, turno).editable) {
+        showToast("Turno cerrado: no se puede agregar");
+        return;
+      }
       const texto = document.getElementById("tarea-texto").value.trim();
       if (!texto) return;
+      const catIndex = Number(catSelect.value);
       await addDoc(tareasCol, {
-        fecha: document.getElementById("turno-fecha").value,
-        turno: document.getElementById("turno-franja").value,
+        fecha,
+        turno,
         operadores: document.getElementById("turno-ops").value.trim().toUpperCase(),
+        catIndex,
+        categoria: CATEGORIAS[catIndex],
         tanque: document.getElementById("tarea-tanque").value.trim().toUpperCase(),
-        texto, estado: document.getElementById("tarea-estado").value, creadoEn: serverTimestamp()
+        texto,
+        estado: document.getElementById("tarea-estado").value,
+        creadoEn: serverTimestamp()
       });
       document.getElementById("tarea-texto").value = "";
       document.getElementById("tarea-tanque").value = "";
-      showToast("Guardado");
+      showToast("Tarea guardada");
     });
-
-    document.querySelectorAll(".chip").forEach(btn => btn.addEventListener("click", () => {
-      const inp = document.getElementById("tarea-texto");
-      inp.value = btn.dataset.chip + inp.value; inp.focus();
-    }));
 
     document.querySelectorAll(".filter-btn").forEach(btn => btn.addEventListener("click", () => {
       filtroEstado = btn.dataset.filter;
@@ -266,45 +519,107 @@
     }));
 
     listaTareasEl.addEventListener("click", async (e) => {
+      const fecha = document.getElementById("turno-fecha").value;
+      const turno = normalizarTurno(document.getElementById("turno-franja").value);
+      if (!turnoEditable(fecha, turno).editable) {
+        showToast("Turno cerrado: solo lectura");
+        return;
+      }
+
+      const editBtn = e.target.closest("[data-edit]");
+      if (editBtn) { editandoId = editBtn.dataset.edit; render(); return; }
+
+      if (e.target.closest("[data-cancel]")) { editandoId = null; render(); return; }
+
+      const saveBtn = e.target.closest("[data-save]");
+      if (saveBtn) {
+        const id = saveBtn.dataset.save;
+        const catIndex = Number(document.getElementById(`edit-cat-${id}`).value);
+        const texto = document.getElementById(`edit-texto-${id}`).value.trim();
+        const tanque = document.getElementById(`edit-tanque-${id}`).value.trim().toUpperCase();
+        const estado = document.getElementById(`edit-estado-${id}`).value;
+        if (!texto) return;
+        await updateDoc(doc(db, "turnos_fermentacion", id), {
+          catIndex,
+          categoria: CATEGORIAS[catIndex],
+          tanque,
+          estado,
+          texto,
+          operadores: document.getElementById("turno-ops").value.trim().toUpperCase()
+        });
+        editandoId = null;
+        showToast("Guardado y actualizado");
+        return;
+      }
+
       const stBtn = e.target.closest(".st-btn");
-      if (stBtn) { await updateDoc(doc(db, "turnos_fermentacion", stBtn.dataset.id), { estado: stBtn.dataset.estado }); showToast("Actualizado"); return; }
+      if (stBtn) {
+        await updateDoc(doc(db, "turnos_fermentacion", stBtn.dataset.id), { estado: stBtn.dataset.estado });
+        showToast("Estado actualizado");
+        return;
+      }
+
       const delBtn = e.target.closest("[data-del]");
-      if (delBtn && confirm("¿Eliminar esta tarea?")) { await deleteDoc(doc(db, "turnos_fermentacion", delBtn.dataset.del)); showToast("Eliminado"); }
+      if (delBtn && confirm("¿Eliminar esta tarea?")) {
+        await deleteDoc(doc(db, "turnos_fermentacion", delBtn.dataset.del));
+        showToast("Eliminado");
+      }
+    });
+
+    listaHistorialEl.addEventListener("click", (e) => {
+      const folderBtn = e.target.closest("[data-folder]");
+      if (!folderBtn) return;
+      const key = folderBtn.dataset.folder;
+      if (carpetasAbiertas.has(key)) carpetasAbiertas.delete(key);
+      else carpetasAbiertas.add(key);
+      render();
     });
 
     ["turno-fecha", "turno-franja", "hist-anio", "hist-buscar"].forEach(id => {
-      document.getElementById(id).addEventListener("input", render);
-      document.getElementById(id).addEventListener("change", render);
+      document.getElementById(id).addEventListener("input", () => { editandoId = null; render(); });
+      document.getElementById(id).addEventListener("change", () => { editandoId = null; render(); });
     });
 
     document.getElementById("nav-turno").addEventListener("click", () => {
-      document.getElementById("view-turno").classList.remove("hidden"); document.getElementById("view-historial").classList.add("hidden");
+      document.getElementById("view-turno").classList.remove("hidden");
+      document.getElementById("view-historial").classList.add("hidden");
       document.getElementById("nav-turno").className = "py-3 text-xs font-bold text-amber-400 border-t-2 border-amber-400";
       document.getElementById("nav-historial").className = "py-3 text-xs font-semibold text-gray-400 border-t-2 border-transparent";
     });
 
     document.getElementById("nav-historial").addEventListener("click", () => {
-      document.getElementById("view-historial").classList.remove("hidden"); document.getElementById("view-turno").classList.add("hidden");
+      document.getElementById("view-historial").classList.remove("hidden");
+      document.getElementById("view-turno").classList.add("hidden");
       document.getElementById("nav-historial").className = "py-3 text-xs font-bold text-amber-400 border-t-2 border-amber-400";
       document.getElementById("nav-turno").className = "py-3 text-xs font-semibold text-gray-400 border-t-2 border-transparent";
     });
 
     document.getElementById("btn-copy-wa").addEventListener("click", async () => {
-      const fecha = document.getElementById("turno-fecha").value, turno = document.getElementById("turno-franja").value, ops = document.getElementById("turno-ops").value;
-      const items = todasLasTareas.filter(t => t.fecha === fecha && t.turno === turno);
-      const fmt = (st, titulo) => { const arr = items.filter(t => t.estado === st); return arr.length ? `*${titulo}*\n` + arr.map(t => `- ${t.texto}`).join("\n") + "\n" : ""; };
-      await navigator.clipboard.writeText(`🍺 *INFORME FERMENTACIÓN — ${fecha}*\nTurno: ${turno} | Op: ${ops}\n\n` + fmt("hecha", "✅ Hechas") + fmt("proceso", "⏳ En proceso") + fmt("pendiente", "📌 Pendientes"));
+      const fecha = document.getElementById("turno-fecha").value;
+      const turno = normalizarTurno(document.getElementById("turno-franja").value);
+      const ops = document.getElementById("turno-ops").value;
+      const items = todasLasTareas
+        .filter(t => t.fecha === fecha && normalizarTurno(t.turno) === turno)
+        .sort((a, b) => detectarOrdenCategoria(a) - detectarOrdenCategoria(b));
+      const cuerpo = items.map(t => `• [${CATEGORIAS[detectarOrdenCategoria(t)]}] ${t.texto} (${t.estado})`).join("\n");
+      await navigator.clipboard.writeText(`🍺 *INFORME FERMENTACIÓN — ${formatFechaAR(fecha)}*\n${turno} | Op: ${ops}\n\n${cuerpo || "Sin tareas"}`);
       showToast("Copiado para WhatsApp");
     });
 
     document.getElementById("btn-export-csv").addEventListener("click", () => {
-      const rows = [["Fecha", "Turno", "Operadores", "Tanque", "Estado", "Tarea"], ...todasLasTareas.map(t => [t.fecha, t.turno, t.operadores, t.tanque, t.estado, t.texto])];
+      const rows = [["Fecha", "Turno", "Operadores", "Orden", "Categoria", "Tanque", "Estado", "Tarea"], ...todasLasTareas.map(t => {
+        const idx = detectarOrdenCategoria(t);
+        return [t.fecha, normalizarTurno(t.turno), t.operadores, idx + 1, CATEGORIAS[idx], t.tanque, t.estado, t.texto];
+      })];
       const csv = rows.map(r => r.map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(",")).join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
-      a.download = "informe-fermentacion.csv"; a.click();
+      a.download = "informe-fermentacion.csv";
+      a.click();
       showToast("CSV descargado");
     });
+
+    setInterval(render, 30000);
 
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
