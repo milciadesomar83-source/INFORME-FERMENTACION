@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#d97706" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Turnos Ferm." />
+  <title>Libro Digital — Fermentación</title>
+  <link id="pwa-manifest" rel="manifest" />
+  <link id="apple-icon" rel="apple-touch-icon" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background-color: #0b0d10; color: #f3f4f6; padding-bottom: 84px; -webkit-tap-highlight-color: transparent; }
+    .glass { background: rgba(20, 24, 31, 0.92); backdrop-filter: blur(10px); }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <header class="sticky top-0 z-30 glass border-b border-amber-500/20 px-4 py-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-lg">🍺</div>
+        <div>
+          <h1 class="text-sm font-bold tracking-wide text-amber-300">FERMENTACIÓN · TURNOS</h1>
+          <p id="sync-status" class="text-[11px] text-gray-400">Conectando a Firebase...</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-export-csv" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-medium">CSV</button>
+        <button id="btn-copy-wa" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-gray-950 text-xs font-bold">WhatsApp</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+    <section class="bg-[#14181f] border border-white/10 rounded-2xl p-3.5 space-y-3">
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        <div>
+          <label class="block text-[11px] text-gray-400 mb-1">Fecha</label>
+          <input id="turno-fecha" type="date" value="2026-12-28" class="w-full bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-gray-400 mb-1">Turno</label>
+          <select id="turno-franja" class="w-full bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white">
+            <option value="06:00 a 14:00 (Mañana)">Mañana (06:00–14:00)</option>
+            <option value="14:00 a 22:00 (Tarde)" selected>Tarde (14:00–22:00)</option>
+            <option value="22:00 a 06:00 (Noche)">Noche (22:00–06:00)</option>
+          </select>
+        </div>
+        <div class="col-span-2 sm:col-span-1">
+          <label class="block text-[11px] text-gray-400 mb-1">Operadores</label>
+          <input id="turno-ops" type="text" value="EB / MB / AH" class="w-full bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white uppercase" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 pt-1">
+        <div class="bg-[#0b0d10] rounded-xl p-2.5 border border-emerald-500/20 text-center">
+          <div id="kpi-hechas" class="text-lg font-bold text-emerald-400">0</div>
+          <div class="text-[11px] text-gray-400">Hechas</div>
+        </div>
+        <div class="bg-[#0b0d10] rounded-xl p-2.5 border border-amber-500/20 text-center">
+          <div id="kpi-proceso" class="text-lg font-bold text-amber-400">0</div>
+          <div class="text-[11px] text-gray-400">En proceso</div>
+        </div>
+        <div class="bg-[#0b0d10] rounded-xl p-2.5 border border-rose-500/20 text-center">
+          <div id="kpi-pendientes" class="text-lg font-bold text-rose-400">0</div>
+          <div class="text-[11px] text-gray-400">Pendientes</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-turno" class="space-y-3">
+      <form id="form-tarea" class="bg-[#14181f] border border-amber-500/25 rounded-2xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-300">Agregar tarea</h2>
+          <div class="flex gap-1.5 overflow-x-auto">
+            <button type="button" data-chip="CIP " class="chip px-2 py-0.5 rounded-full bg-white/10 text-[11px]">+ CIP</button>
+            <button type="button" data-chip="COSECHA " class="chip px-2 py-0.5 rounded-full bg-white/10 text-[11px]">+ Cosecha</button>
+            <button type="button" data-chip="PURGA RUB " class="chip px-2 py-0.5 rounded-full bg-white/10 text-[11px]">+ Purga</button>
+            <button type="button" data-chip="TRASVASE " class="chip px-2 py-0.5 rounded-full bg-white/10 text-[11px]">+ Trasvase</button>
+          </div>
+        </div>
+        <input id="tarea-texto" type="text" required placeholder="Ej: CIP LIN COS EUF3; INICIO COSECHA TCC 211..." class="w-full bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="tarea-tanque" type="text" placeholder="Tanque (ej: TCC 211)" class="bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white uppercase" />
+          <select id="tarea-estado" class="bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white">
+            <option value="hecha">Hecha</option>
+            <option value="proceso">En proceso</option>
+            <option value="pendiente">Pendiente</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 text-gray-950 font-bold text-sm">Guardar tarea</button>
+      </form>
+
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        <button data-filter="todas" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-gray-950">Todas</button>
+        <button data-filter="hecha" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-[#14181f] text-gray-300 border border-white/10">Hechas</button>
+        <button data-filter="proceso" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-[#14181f] text-gray-300 border border-white/10">En proceso</button>
+        <button data-filter="pendiente" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-[#14181f] text-gray-300 border border-white/10">Pendientes</button>
+      </div>
+      <div id="lista-tareas" class="space-y-2"></div>
+    </section>
+
+    <section id="view-historial" class="hidden space-y-3">
+      <div class="bg-[#14181f] border border-white/10 rounded-2xl p-3.5 space-y-2.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-amber-300">Historial (2026–2028+)</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <select id="hist-anio" class="bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white">
+            <option value="">Todos los años</option>
+            <option value="2026">2026</option>
+            <option value="2027">2027</option>
+            <option value="2028">2028</option>
+            <option value="2029">2029</option>
+          </select>
+          <input id="hist-buscar" type="text" placeholder="Tanque, CIP, operador..." class="col-span-2 bg-[#0b0d10] border border-white/15 rounded-xl px-3 py-2 text-sm text-white" />
+        </div>
+      </div>
+      <div id="lista-historial" class="space-y-2"></div>
+    </section>
+  </main>
+
+  <nav class="fixed bottom-0 inset-x-0 z-30 glass border-t border-white/10">
+    <div class="max-w-3xl mx-auto grid grid-cols-2">
+      <button id="nav-turno" type="button" class="py-3 text-xs font-bold text-amber-400 border-t-2 border-amber-400">Turno actual</button>
+      <button id="nav-historial" type="button" class="py-3 text-xs font-semibold text-gray-400 border-t-2 border-transparent">Historial (2026–2028+)</button>
+    </div>
+  </nav>
+
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-amber-500 text-gray-950 text-xs font-bold shadow-lg"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const svgIcon = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#14181f"/><circle cx="64" cy="64" r="44" fill="#d97706" opacity="0.22"/><text x="64" y="84" font-size="60" text-anchor="middle">🍺</text></svg>`);
+    const iconUrl = `data:image/svg+xml,${svgIcon}`;
+    document.getElementById("apple-icon").href = iconUrl;
+    document.getElementById("pwa-manifest").href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify({
+      name: "Libro Digital — Fermentación", short_name: "Turnos Ferm.", start_url: "./",
+      display: "standalone", background_color: "#0b0d10", theme_color: "#d97706",
+      icons: [{ src: iconUrl, sizes: "128x128", type: "image/svg+xml" }]
+    }));
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDOhsAhDlKCFX1DUyONQ6hL30rglklIOFo",
+      authDomain: "informe-fermentacion.firebaseapp.com",
+      projectId: "informe-fermentacion",
+      storageBucket: "informe-fermentacion.firebasestorage.app",
+      messagingSenderId: "889360892425",
+      appId: "1:889360892425:web:22eea529572b0a4e082ed8",
+      measurementId: "G-94E77TQLYL"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const tareasCol = collection(db, "turnos_fermentacion");
+
+    const estadoEl = document.getElementById("sync-status");
+    const toastEl = document.getElementById("toast");
+    const listaTareasEl = document.getElementById("lista-tareas");
+    const listaHistorialEl = document.getElementById("lista-historial");
+    let todasLasTareas = [], filtroEstado = "todas";
+
+    const showToast = (msg) => {
+      toastEl.textContent = msg; toastEl.classList.remove("hidden");
+      setTimeout(() => toastEl.classList.add("hidden"), 2200);
+    };
+
+    const seedEjemploSiVacio = async () => {
+      const snap = await getDocs(tareasCol);
+      if (!snap.empty) return;
+      const semilla = [
+        { texto: "CIP LIN COS EUF3; LINDOS 2; TL 41/LARGO; TCC 102/LARGO; LIN CULTIVO", tanque: "EUF3/TCC102", estado: "hecha" },
+        { texto: "PURGA RUB TCC 301, TCC 205 MICHELOB", tanque: "TCC 301/205", estado: "hecha" },
+        { texto: "INICIO DE COSECHA DEL TCC 211 AL TL 35 X EUF3", tanque: "TCC 211", estado: "hecha" },
+        { texto: "ENJUAGUE Y AIREACIÓN DEL TL 41", tanque: "TL 41", estado: "hecha" },
+        { texto: "INICIO DE COSECHA DEL TCC 213 AL TL 37 X EUF2", tanque: "TCC 213", estado: "hecha" },
+        { texto: "SALTO DE ETAPA DE ENFRIAMIENTO DEL TCC 306, CORTE DE INYECCIÓN DE CO2", tanque: "TCC 306", estado: "hecha" },
+        { texto: "INYECCIÓN DE CO2 EN ETAPA DE ENFRIAMIENTO DEL TCC 208", tanque: "TCC 208", estado: "hecha" },
+        { texto: "APERTURA DE ENFRIAMIENTO DEL TCC 105", tanque: "TCC 105", estado: "hecha" },
+        { texto: "TRASVASE CONTENIDO DEL TP 38 EN LA OPE 418 BUD 66 PROP; QUEDA AIREANDO EL TP 38", tanque: "TP 38", estado: "proceso" },
+        { texto: "INICIO DE COSECHA DEL TCC 307 AL TL 2 X EUF4 (DESDE LAS 19:30 HS)", tanque: "TCC 307", estado: "proceso" },
+        { texto: "VACIÓ EL TCC 109, QUEDA DESPRESURIZANDO", tanque: "TCC 109", estado: "proceso" }
+      ];
+      for (const item of semilla) {
+        await addDoc(tareasCol, { ...item, fecha: "2026-12-28", turno: "14:00 a 22:00 (Tarde)", operadores: "EB / MB / AH", creadoEn: serverTimestamp() });
+      }
+    };
+
+    const badgeEstado = (e) => e === "hecha"
+      ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300">Hecha</span>`
+      : e === "proceso"
+      ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300">En proceso</span>`
+      : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/20 text-rose-300">Pendiente</span>`;
+
+    const render = () => {
+      const fechaSel = document.getElementById("turno-fecha").value;
+      const turnoSel = document.getElementById("turno-franja").value;
+      const delTurno = todasLasTareas.filter(t => t.fecha === fechaSel && t.turno === turnoSel);
+      document.getElementById("kpi-hechas").textContent = delTurno.filter(t => t.estado === "hecha").length;
+      document.getElementById("kpi-proceso").textContent = delTurno.filter(t => t.estado === "proceso").length;
+      document.getElementById("kpi-pendientes").textContent = delTurno.filter(t => t.estado === "pendiente").length;
+
+      const filtradas = delTurno.filter(t => filtroEstado === "todas" || t.estado === filtroEstado);
+      listaTareasEl.innerHTML = filtradas.length ? filtradas.map(t => `
+        <div class="bg-[#14181f] border border-white/10 rounded-xl p-3 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                ${badgeEstado(t.estado)}
+                ${t.tanque ? `<span class="text-[11px] font-mono text-amber-300">${t.tanque}</span>` : ""}
+                <span class="text-[11px] text-gray-400">${t.operadores || ""}</span>
+              </div>
+              <p class="text-sm text-gray-100 leading-snug">${t.texto}</p>
+            </div>
+            <button data-del="${t.id}" class="text-gray-500 hover:text-rose-400 text-xs px-1.5">✕</button>
+          </div>
+          <div class="flex gap-1.5 pt-1">
+            <button data-id="${t.id}" data-estado="hecha" class="st-btn flex-1 py-1 rounded-lg text-[11px] font-semibold ${t.estado === "hecha" ? "bg-emerald-500 text-gray-950" : "bg-white/5 text-gray-300"}">Hecha</button>
+            <button data-id="${t.id}" data-estado="proceso" class="st-btn flex-1 py-1 rounded-lg text-[11px] font-semibold ${t.estado === "proceso" ? "bg-amber-500 text-gray-950" : "bg-white/5 text-gray-300"}">En proceso</button>
+            <button data-id="${t.id}" data-estado="pendiente" class="st-btn flex-1 py-1 rounded-lg text-[11px] font-semibold ${t.estado === "pendiente" ? "bg-rose-500 text-white" : "bg-white/5 text-gray-300"}">Pendiente</button>
+          </div>
+        </div>`).join("") : `<div class="text-center text-sm text-gray-500 py-8 bg-[#14181f] rounded-2xl border border-white/10">Sin tareas para este filtro.</div>`;
+
+      const anio = document.getElementById("hist-anio").value;
+      const qText = document.getElementById("hist-buscar").value.trim().toLowerCase();
+      const hist = todasLasTareas.filter(t => (!anio || (t.fecha || "").startsWith(anio)) && (!qText || `${t.fecha} ${t.turno} ${t.operadores} ${t.tanque} ${t.texto}`.toLowerCase().includes(qText)));
+      listaHistorialEl.innerHTML = hist.length ? hist.map(t => `
+        <div class="bg-[#14181f] border border-white/10 rounded-xl p-3 space-y-1">
+          <div class="flex items-center justify-between text-[11px] text-gray-400">
+            <span class="font-mono text-amber-300">${t.fecha} · ${t.turno || ""}</span>
+            <span>${t.operadores || ""}</span>
+          </div>
+          <div class="flex items-center gap-2">${badgeEstado(t.estado)}<p class="text-sm text-gray-100">${t.texto}</p></div>
+        </div>`).join("") : `<div class="text-center text-sm text-gray-500 py-8">No hay registros.</div>`;
+    };
+
+    document.getElementById("form-tarea").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const texto = document.getElementById("tarea-texto").value.trim();
+      if (!texto) return;
+      await addDoc(tareasCol, {
+        fecha: document.getElementById("turno-fecha").value,
+        turno: document.getElementById("turno-franja").value,
+        operadores: document.getElementById("turno-ops").value.trim().toUpperCase(),
+        tanque: document.getElementById("tarea-tanque").value.trim().toUpperCase(),
+        texto, estado: document.getElementById("tarea-estado").value, creadoEn: serverTimestamp()
+      });
+      document.getElementById("tarea-texto").value = "";
+      document.getElementById("tarea-tanque").value = "";
+      showToast("Guardado");
+    });
+
+    document.querySelectorAll(".chip").forEach(btn => btn.addEventListener("click", () => {
+      const inp = document.getElementById("tarea-texto");
+      inp.value = btn.dataset.chip + inp.value; inp.focus();
+    }));
+
+    document.querySelectorAll(".filter-btn").forEach(btn => btn.addEventListener("click", () => {
+      filtroEstado = btn.dataset.filter;
+      document.querySelectorAll(".filter-btn").forEach(b => b.className = "filter-btn px-3 py-1.5 rounded-full text-xs font-semibold " + (b === btn ? "bg-amber-500 text-gray-950" : "bg-[#14181f] text-gray-300 border border-white/10"));
+      render();
+    }));
+
+    listaTareasEl.addEventListener("click", async (e) => {
+      const stBtn = e.target.closest(".st-btn");
+      if (stBtn) { await updateDoc(doc(db, "turnos_fermentacion", stBtn.dataset.id), { estado: stBtn.dataset.estado }); showToast("Actualizado"); return; }
+      const delBtn = e.target.closest("[data-del]");
+      if (delBtn && confirm("¿Eliminar esta tarea?")) { await deleteDoc(doc(db, "turnos_fermentacion", delBtn.dataset.del)); showToast("Eliminado"); }
+    });
+
+    ["turno-fecha", "turno-franja", "hist-anio", "hist-buscar"].forEach(id => {
+      document.getElementById(id).addEventListener("input", render);
+      document.getElementById(id).addEventListener("change", render);
+    });
+
+    document.getElementById("nav-turno").addEventListener("click", () => {
+      document.getElementById("view-turno").classList.remove("hidden"); document.getElementById("view-historial").classList.add("hidden");
+      document.getElementById("nav-turno").className = "py-3 text-xs font-bold text-amber-400 border-t-2 border-amber-400";
+      document.getElementById("nav-historial").className = "py-3 text-xs font-semibold text-gray-400 border-t-2 border-transparent";
+    });
+
+    document.getElementById("nav-historial").addEventListener("click", () => {
+      document.getElementById("view-historial").classList.remove("hidden"); document.getElementById("view-turno").classList.add("hidden");
+      document.getElementById("nav-historial").className = "py-3 text-xs font-bold text-amber-400 border-t-2 border-amber-400";
+      document.getElementById("nav-turno").className = "py-3 text-xs font-semibold text-gray-400 border-t-2 border-transparent";
+    });
+
+    document.getElementById("btn-copy-wa").addEventListener("click", async () => {
+      const fecha = document.getElementById("turno-fecha").value, turno = document.getElementById("turno-franja").value, ops = document.getElementById("turno-ops").value;
+      const items = todasLasTareas.filter(t => t.fecha === fecha && t.turno === turno);
+      const fmt = (st, titulo) => { const arr = items.filter(t => t.estado === st); return arr.length ? `*${titulo}*\n` + arr.map(t => `- ${t.texto}`).join("\n") + "\n" : ""; };
+      await navigator.clipboard.writeText(`🍺 *INFORME FERMENTACIÓN — ${fecha}*\nTurno: ${turno} | Op: ${ops}\n\n` + fmt("hecha", "✅ Hechas") + fmt("proceso", "⏳ En proceso") + fmt("pendiente", "📌 Pendientes"));
+      showToast("Copiado para WhatsApp");
+    });
+
+    document.getElementById("btn-export-csv").addEventListener("click", () => {
+      const rows = [["Fecha", "Turno", "Operadores", "Tanque", "Estado", "Tarea"], ...todasLasTareas.map(t => [t.fecha, t.turno, t.operadores, t.tanque, t.estado, t.texto])];
+      const csv = rows.map(r => r.map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = "informe-fermentacion.csv"; a.click();
+      showToast("CSV descargado");
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        try { await signInAnonymously(auth); } catch (err) { estadoEl.textContent = "Error auth: " + err.message; return; }
+      }
+      estadoEl.textContent = "Sincronizado · informe-fermentacion";
+      await seedEjemploSiVacio();
+      onSnapshot(query(tareasCol, orderBy("fecha", "desc")), (snap) => {
+        todasLasTareas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        render();
+      });
+    });
+  </script>
+</body>
+</html>
